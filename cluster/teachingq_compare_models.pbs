@@ -1,0 +1,83 @@
+#!/bin/bash
+#PBS -N cgan_compare_models
+#PBS -q teachingq
+#PBS -l select=1:ncpus=2:mem=4GB
+#PBS -l walltime=00:15:00
+#PBS -r n
+#PBS -o cgan_compare_models.out
+#PBS -e cgan_compare_models.err
+
+set -euo pipefail
+
+if [[ -z "${PBS_JOBID:-}" ]]; then
+    echo "Submit this script with: qsub cluster/teachingq_compare_models.pbs"
+    exit 2
+fi
+
+cd "$PBS_O_WORKDIR"
+
+module purge
+module add python/gcc/11.4.0/3.11.7
+
+if [[ ! -f .venv/bin/activate ]]; then
+    echo "Project .venv not found. Run: bash cluster/setup_environment.sh"
+    exit 4
+fi
+source .venv/bin/activate
+
+export MPLCONFIGDIR="${TMPDIR:-/tmp}/cgan-matplotlib-${PBS_JOBID//./_}"
+mkdir -p "$MPLCONFIGDIR"
+
+IMPROVED_PLOTS_DIR="./results/improved/plots"
+COMPARISON_DIR="./results/comparison"
+
+echo "=== Baseline-versus-improved comparison job ==="
+echo "Date: $(date --iso-8601=seconds)"
+echo "Job ID: $PBS_JOBID"
+echo "Host: $(hostname)"
+echo "Python: $(command -v python3)"
+echo "Improved plots: $IMPROVED_PLOTS_DIR"
+echo "Comparison output: $COMPARISON_DIR"
+
+python3 -u -m evaluation.visualize \
+    --history ./results/improved/history.csv \
+    --samples-dir ./results/improved/samples \
+    --output-dir "$IMPROVED_PLOTS_DIR" \
+    --experiment-name Improved \
+    --file-prefix improved \
+    --epochs 1 25 50 75 100 \
+    --rolling-window 5
+
+python3 -u -m evaluation.compare \
+    --baseline-history ./results/baseline/history.csv \
+    --improved-history ./results/improved/history.csv \
+    --baseline-samples-dir ./results/baseline/samples \
+    --improved-samples-dir ./results/improved/samples \
+    --output-dir "$COMPARISON_DIR" \
+    --epochs 1 25 50 75 100 \
+    --rolling-window 5 \
+    --tail-window 20
+
+for plot_name in \
+    improved_loss_curves \
+    improved_discriminator_probabilities \
+    improved_training_summary \
+    improved_sample_progression
+do
+    test -s "$IMPROVED_PLOTS_DIR/${plot_name}.png"
+    test -s "$IMPROVED_PLOTS_DIR/${plot_name}.pdf"
+done
+
+for plot_name in \
+    baseline_vs_improved_losses \
+    baseline_vs_improved_discriminator_probabilities \
+    baseline_vs_improved_tail_metrics \
+    baseline_vs_improved_sample_progression
+do
+    test -s "$COMPARISON_DIR/${plot_name}.png"
+    test -s "$COMPARISON_DIR/${plot_name}.pdf"
+done
+
+test -s "$COMPARISON_DIR/baseline_vs_improved_summary.csv"
+
+echo "Improved and comparison plot artifact checks: PASSED"

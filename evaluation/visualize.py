@@ -1,4 +1,4 @@
-"""Create presentation-ready baseline training and sample-progression plots."""
+"""Create presentation-ready training and sample-progression plots."""
 
 from __future__ import annotations
 
@@ -30,6 +30,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--history", default="results/baseline/history.csv")
     parser.add_argument("--samples-dir", default="results/baseline/samples")
     parser.add_argument("--output-dir", default="results/baseline/plots")
+    parser.add_argument("--experiment-name", default="Baseline")
+    parser.add_argument("--file-prefix", default="baseline")
     parser.add_argument(
         "--epochs",
         nargs="+",
@@ -226,25 +228,29 @@ def create_training_plots(
     history: dict[str, np.ndarray],
     output_dir: Path,
     rolling_window: int,
+    experiment_name: str,
+    file_prefix: str,
 ) -> list[Path]:
     generated_paths: list[Path] = []
 
     loss_figure, loss_axis = plt.subplots(figsize=(10, 5.4), constrained_layout=True)
     add_loss_plot(loss_axis, history, rolling_window)
-    loss_figure.suptitle("Baseline conditional DCGAN — CIFAR-10")
+    loss_figure.suptitle(f"{experiment_name} conditional DCGAN — CIFAR-10")
     generated_paths.extend(
-        save_figure(loss_figure, output_dir / "baseline_loss_curves")
+        save_figure(loss_figure, output_dir / f"{file_prefix}_loss_curves")
     )
 
     probability_figure, probability_axis = plt.subplots(
         figsize=(10, 5.4), constrained_layout=True
     )
     add_probability_plot(probability_axis, history, rolling_window)
-    probability_figure.suptitle("Baseline conditional DCGAN — CIFAR-10")
+    probability_figure.suptitle(
+        f"{experiment_name} conditional DCGAN — CIFAR-10"
+    )
     generated_paths.extend(
         save_figure(
             probability_figure,
-            output_dir / "baseline_discriminator_probabilities",
+            output_dir / f"{file_prefix}_discriminator_probabilities",
         )
     )
 
@@ -253,9 +259,12 @@ def create_training_plots(
     )
     add_loss_plot(summary_axes[0], history, rolling_window)
     add_probability_plot(summary_axes[1], history, rolling_window)
-    summary_figure.suptitle("Baseline cGAN training summary")
+    summary_figure.suptitle(f"{experiment_name} cGAN training summary")
     generated_paths.extend(
-        save_figure(summary_figure, output_dir / "baseline_training_summary")
+        save_figure(
+            summary_figure,
+            output_dir / f"{file_prefix}_training_summary",
+        )
     )
     return generated_paths
 
@@ -264,6 +273,8 @@ def create_sample_progression(
     samples_dir: Path,
     selected_epochs: list[int],
     output_dir: Path,
+    experiment_name: str,
+    file_prefix: str,
 ) -> list[Path]:
     if not selected_epochs:
         raise ValueError("At least one sample epoch is required.")
@@ -306,9 +317,15 @@ def create_sample_progression(
         "Columns repeat: airplane · automobile · bird · cat · deer · "
         "dog · frog · horse · ship · truck"
     )
-    figure.suptitle("Baseline fixed-noise sample progression", fontsize=15)
+    figure.suptitle(
+        f"{experiment_name} fixed-noise sample progression",
+        fontsize=15,
+    )
     figure.supxlabel(class_names, fontsize=9)
-    return save_figure(figure, output_dir / "baseline_sample_progression")
+    return save_figure(
+        figure,
+        output_dir / f"{file_prefix}_sample_progression",
+    )
 
 
 def main() -> None:
@@ -316,6 +333,17 @@ def main() -> None:
     history_path = Path(args.history).expanduser()
     samples_dir = Path(args.samples_dir).expanduser()
     output_dir = Path(args.output_dir).expanduser()
+    experiment_name = args.experiment_name.strip()
+    file_prefix = args.file_prefix.strip()
+    if not experiment_name:
+        raise ValueError("experiment-name cannot be empty.")
+    if not file_prefix or any(
+        character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+        for character in file_prefix
+    ):
+        raise ValueError(
+            "file-prefix must contain only letters, numbers, hyphens, or underscores."
+        )
 
     apply_publication_style()
     history = read_history(history_path)
@@ -323,16 +351,24 @@ def main() -> None:
         history,
         output_dir,
         args.rolling_window,
+        experiment_name,
+        file_prefix,
     )
     output_paths.extend(
-        create_sample_progression(samples_dir, list(args.epochs), output_dir)
+        create_sample_progression(
+            samples_dir,
+            list(args.epochs),
+            output_dir,
+            experiment_name,
+            file_prefix,
+        )
     )
 
     print(f"History epochs: {history['epoch'].size}")
     print(f"History source: {history_path.resolve()}")
     for output_path in output_paths:
         print(f"Created: {output_path.resolve()}")
-    print("Baseline comparison plots: PASSED")
+    print(f"{experiment_name} comparison plots: PASSED")
 
 
 if __name__ == "__main__":

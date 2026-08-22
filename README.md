@@ -6,10 +6,10 @@ This repository implements, trains, improves, and evaluates a **Conditional
 Generative Adversarial Network** for class-conditional image generation on
 **CIFAR-10** (32x32 RGB, 10 classes).
 
-> **STATUS: staged implementation.** Baseline training for 100 epochs and its
-> comparison plots are complete. The controlled improved model replaces only
-> the Discriminator conditioning head with a projection head; it must pass the
-> improved smoke-and-resume job before its separate 100-epoch run.
+> **STATUS: staged implementation.** Baseline and controlled improved models
+> have each completed 100 epochs. The improved model changes only the
+> Discriminator conditioning head to projection conditioning. The next stage
+> creates matched training, probability, metric, and sample-grid comparisons.
 
 ---
 
@@ -81,7 +81,7 @@ pip install -r requirements.txt
 # train baseline
 python -m training.train --config config/baseline_config.yaml
 
-# train improved (only after the improved-model phase is complete)
+# train improved projection-discriminator experiment
 python -m training.train --config config/improved_config.yaml
 
 # resume an interrupted baseline run
@@ -258,7 +258,9 @@ saved during training. It writes high-resolution PNG and vector PDF versions of:
 - `baseline_training_summary`
 - `baseline_sample_progression` for epochs 1, 25, 50, 75, and 100
 
-All outputs are stored under `results/baseline/plots/` and are ignored by Git.
+All outputs are stored under `results/baseline/plots/`. The small report plots
+and `history.csv` may be versioned; checkpoints and per-epoch sample grids stay
+ignored by Git.
 
 ## Improved projection Discriminator
 
@@ -289,6 +291,36 @@ unless the output ends with:
 ```text
 Improved projection-cGAN smoke and resume checks: PASSED
 ```
+
+The smoke test and separate 100-epoch improved run have passed on the teaching
+cluster. The final checkpoint is stored at `checkpoints/improved/final.pt`, and
+the epoch-level measurements are stored at `results/improved/history.csv`.
+
+## Improved and direct comparison plots
+
+After both 100-epoch runs, submit the short CPU-only comparison job:
+
+```bash
+qsub cluster/teachingq_compare_models.pbs
+qstat -u "$USER"
+```
+
+It first creates the improved experiment's loss, probability, training-summary,
+and fixed-noise progression plots under `results/improved/plots/`. It then
+creates direct baseline-versus-improved artifacts under `results/comparison/`:
+
+- smoothed Generator and Discriminator loss comparisons;
+- smoothed `D(real)` and `D(fake)` comparisons;
+- final-20-epoch loss and probability summaries;
+- side-by-side class-balanced sample progressions at epochs 1, 25, 50, 75,
+  and 100; and
+- `baseline_vs_improved_summary.csv` containing raw final, tail-average,
+  duration, batch-count, and minimum-loss measurements for both experiments.
+
+The sample figure compares class-balanced grids. Each experiment keeps its own
+fixed latent grid constant across epochs; it does not claim that the two runs
+share identical latent vectors. Training loss is diagnostic and is not treated
+as a stand-alone image-quality metric.
 
 ## TU Freiberg PBS diagnostic job
 
@@ -331,12 +363,12 @@ They load the Python 3.11.7 and CUDA 11.8 modules, require the project `.venv`,
 verify PyTorch/CUDA access, record the Git commit, and write job-specific logs
 under `logs/`.
 
-The baseline run is complete. The improved script becomes eligible only after
+The baseline and improved 100-epoch runs are complete. For a fresh repetition,
+the improved script remains eligible only after
 `teachingq_improved_smoke.pbs` passes. Do not submit smoke and full training
 together.
 
-After the improved smoke test passes, submit the improved experiment from the
-repository root:
+For a fresh repetition, submit the improved experiment from the repository root:
 
 ```bash
 qsub cluster/teachingq_improved.pbs

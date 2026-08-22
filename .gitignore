@@ -28,6 +28,11 @@ results/improved/*
 results/improved/plots/*
 !results/improved/plots/*.png
 !results/improved/plots/*.pdf
+!results/comparison/
+results/comparison/*
+!results/comparison/*.csv
+!results/comparison/*.png
+!results/comparison/*.pdf
 
 # Notebooks / editor
 .ipynb_checkpoints/
