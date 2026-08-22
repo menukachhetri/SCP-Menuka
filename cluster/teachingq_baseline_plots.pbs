@@ -1,0 +1,55 @@
+#!/bin/bash
+#PBS -N cgan_baseline_plots
+#PBS -q teachingq
+#PBS -l select=1:ncpus=2:mem=4GB
+#PBS -l walltime=00:10:00
+#PBS -r n
+#PBS -o cgan_baseline_plots.out
+#PBS -e cgan_baseline_plots.err
+
+set -euo pipefail
+
+if [[ -z "${PBS_JOBID:-}" ]]; then
+    echo "Submit this script with: qsub cluster/teachingq_baseline_plots.pbs"
+    exit 2
+fi
+
+cd "$PBS_O_WORKDIR"
+
+module purge
+module add python/gcc/11.4.0/3.11.7
+
+if [[ ! -f .venv/bin/activate ]]; then
+    echo "Project .venv not found. Run: bash cluster/setup_environment.sh"
+    exit 4
+fi
+source .venv/bin/activate
+
+PLOTS_DIR="./results/baseline/plots"
+export MPLCONFIGDIR="${TMPDIR:-/tmp}/cgan-matplotlib-${PBS_JOBID//./_}"
+mkdir -p "$MPLCONFIGDIR"
+
+echo "Date: $(date --iso-8601=seconds)"
+echo "Job ID: $PBS_JOBID"
+echo "Host: $(hostname)"
+echo "Python: $(command -v python3)"
+echo "Plots directory: $PLOTS_DIR"
+
+python3 -u -m evaluation.visualize \
+    --history ./results/baseline/history.csv \
+    --samples-dir ./results/baseline/samples \
+    --output-dir "$PLOTS_DIR" \
+    --epochs 1 25 50 75 100 \
+    --rolling-window 5
+
+for plot_name in \
+    baseline_loss_curves \
+    baseline_discriminator_probabilities \
+    baseline_training_summary \
+    baseline_sample_progression
+do
+    test -s "$PLOTS_DIR/${plot_name}.png"
+    test -s "$PLOTS_DIR/${plot_name}.pdf"
+done
+
+echo "Baseline plot artifact checks: PASSED"

@@ -241,6 +241,26 @@ job writes to unique `results/smoke_<job-id>/` and
 `Smoke training and resume checks: PASSED` before starting the 100-epoch
 baseline.
 
+## Baseline comparison plots
+
+After baseline training, create report- and presentation-ready plots with a
+short CPU job:
+
+```bash
+qsub cluster/teachingq_baseline_plots.pbs
+qstat -u "$USER"
+```
+
+The job reads the complete epoch history and the identical fixed-noise grids
+saved during training. It writes high-resolution PNG and vector PDF versions of:
+
+- `baseline_loss_curves`
+- `baseline_discriminator_probabilities`
+- `baseline_training_summary`
+- `baseline_sample_progression` for epochs 1, 25, 50, 75, and 100
+
+All outputs are stored under `results/baseline/plots/` and are ignored by Git.
+
 ## TU Freiberg PBS diagnostic job
 
 The first cluster job is a short environment check for the `teachingq` queue.
