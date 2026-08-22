@@ -7,8 +7,9 @@ Generative Adversarial Network** for class-conditional image generation on
 **CIFAR-10** (32x32 RGB, 10 classes).
 
 > **STATUS:** Baseline and controlled improved models have each completed 100
-> epochs. Training diagnostics and direct sample comparisons are complete, and
-> a matched FID/KID job is ready for quantitative image-distribution evaluation.
+> epochs. Training diagnostics, direct sample comparisons, and matched FID/KID
+> evaluation are complete. Classifier-based conditional label evaluation is
+> ready for the teaching cluster.
 
 ---
 
@@ -353,6 +354,54 @@ subsets of 1,000), and writes:
 Lower FID and KID indicate a closer generated-image distribution under this
 fixed protocol. These unconditional distribution metrics do not by themselves
 measure whether every generated image matches its requested class label.
+
+The completed run produced FID 36.6484 and KID 0.023617 for the baseline,
+compared with FID 33.7851 and KID 0.020316 for the projection-conditioned
+model. Under the fixed protocol, the improved model reduced FID by 7.8% and
+KID by 14.0%.
+
+## Conditional label-consistency evaluation
+
+Label consistency is measured with a dedicated CIFAR-10 ResNet-18 classifier.
+The classifier uses a deterministic stratified split of the original training
+set: 45,000 images for training and 5,000 for validation. The validation split
+selects the checkpoint; the untouched 10,000-image test set is used once for
+the final classifier-quality check. At least 85% test accuracy is required.
+
+First train and validate the classifier:
+
+```bash
+CLASSIFIER_JOB=$(qsub cluster/teachingq_classifier.pbs)
+echo "$CLASSIFIER_JOB"
+qstat "$CLASSIFIER_JOB"
+tail -F "logs/cgan_classifier_${CLASSIFIER_JOB}.out"
+```
+
+Only after its output ends with `CIFAR-10 label-evaluation classifier: PASSED`,
+submit the generated-image label check:
+
+```bash
+LABEL_JOB=$(qsub cluster/teachingq_label_consistency.pbs)
+echo "$LABEL_JOB"
+qstat "$LABEL_JOB"
+tail -F "logs/cgan_label_check_${LABEL_JOB}.out"
+```
+
+The second job gives both generators the same 10,000 class-balanced labels and
+latent vectors. It reports overall and per-class requested-label accuracy,
+requested-label confidence, predicted-label confidence, and normalized
+confusion matrices. Outputs are stored under `results/evaluation/`:
+
+- `label_consistency_summary.csv`
+- `label_consistency_per_class.csv`
+- `label_consistency_results.json`
+- `baseline_vs_improved_label_consistency.{png,pdf}`
+- `label_consistency_confusion_matrices.{png,pdf}`
+
+This is a classifier-based proxy for conditional fidelity, not a replacement
+for human semantic assessment. The classifier checkpoint remains ignored by
+Git because it is a large derived artifact; its SHA-256 and measured test
+accuracy are recorded with the evaluation results.
 
 ## TU Freiberg PBS diagnostic job
 
