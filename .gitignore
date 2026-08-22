@@ -33,6 +33,12 @@ results/comparison/*
 !results/comparison/*.csv
 !results/comparison/*.png
 !results/comparison/*.pdf
+!results/evaluation/
+results/evaluation/*
+!results/evaluation/*.csv
+!results/evaluation/*.json
+!results/evaluation/*.png
+!results/evaluation/*.pdf
 
 # Notebooks / editor
 .ipynb_checkpoints/

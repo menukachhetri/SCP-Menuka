@@ -2,6 +2,7 @@
 # environment on the cluster is confirmed (Phase 1). Leave loose for now.
 torch
 torchvision
+torchmetrics[image]==1.9.0
 numpy
 pyyaml
 matplotlib

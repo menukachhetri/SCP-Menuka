@@ -6,10 +6,9 @@ This repository implements, trains, improves, and evaluates a **Conditional
 Generative Adversarial Network** for class-conditional image generation on
 **CIFAR-10** (32x32 RGB, 10 classes).
 
-> **STATUS: staged implementation.** Baseline and controlled improved models
-> have each completed 100 epochs. The improved model changes only the
-> Discriminator conditioning head to projection conditioning. The next stage
-> creates matched training, probability, metric, and sample-grid comparisons.
+> **STATUS:** Baseline and controlled improved models have each completed 100
+> epochs. Training diagnostics and direct sample comparisons are complete, and
+> a matched FID/KID job is ready for quantitative image-distribution evaluation.
 
 ---
 
@@ -321,6 +320,39 @@ The sample figure compares class-balanced grids. Each experiment keeps its own
 fixed latent grid constant across epochs; it does not claim that the two runs
 share identical latent vectors. Training loss is diagnostic and is not treated
 as a stand-alone image-quality metric.
+
+## FID/KID image-quality evaluation
+
+Install the image-metric dependency and cache the Inception weights on the
+login node before submitting the GPU job:
+
+```bash
+bash cluster/setup_environment.sh
+```
+
+Then submit the matched evaluation:
+
+```bash
+FID_JOB=$(qsub cluster/teachingq_fid_kid.pbs)
+echo "$FID_JOB"
+qstat "$FID_JOB"
+tail -F "logs/cgan_fid_kid_${FID_JOB}.out"
+```
+
+The protocol compares 10,000 class-balanced generated images from each final
+checkpoint against all 10,000 CIFAR-10 test images. Both generators receive
+the identical label order and latent-noise sequence (seed 42). The job computes
+2048-dimensional Inception features once per image, reports FID and KID (100
+subsets of 1,000), and writes:
+
+- `results/evaluation/fid_kid_results.csv`
+- `results/evaluation/fid_kid_results.json` with the full protocol and versions
+- `results/evaluation/baseline_vs_improved_fid_kid.png`
+- `results/evaluation/baseline_vs_improved_fid_kid.pdf`
+
+Lower FID and KID indicate a closer generated-image distribution under this
+fixed protocol. These unconditional distribution metrics do not by themselves
+measure whether every generated image matches its requested class label.
 
 ## TU Freiberg PBS diagnostic job
 

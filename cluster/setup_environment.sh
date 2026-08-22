@@ -27,6 +27,8 @@ fi
 
 source .venv/bin/activate
 export PIP_CACHE_DIR="${SCRATCH:-$HOME}/.cache/pip"
+export TORCH_HOME="${SCRATCH:-$HOME}/.cache/torch"
+mkdir -p "$TORCH_HOME"
 
 python -m pip install --upgrade pip setuptools wheel
 python -m pip install \
@@ -35,6 +37,7 @@ python -m pip install \
     --index-url https://download.pytorch.org/whl/cu118
 python -m pip install -r requirements.txt
 python -m pip check
+python -m scripts.cache_inception_weights
 
 python - <<'PY'
 import torch
