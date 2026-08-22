@@ -1,0 +1,3 @@
+experiment,conditioning,generator_checkpoint,generator_checkpoint_sha256,generator_epoch,classifier_test_accuracy,label_accuracy,macro_label_accuracy,mean_target_confidence,mean_predicted_confidence,num_generated,duration_seconds
+Baseline,late_concatenation,checkpoints/baseline/final.pt,890e2516c96ff0400d7400ee2943783efc13288516bff503a3fcfe0a6f70b410,100,0.9381,0.0968,0.0968,0.09779700559550039,0.8190781677275896,10000,1.775120492093265
+Improved,projection,checkpoints/improved/final.pt,4b7354a8d07299e0360d819cea6be89117620d0e839188bbc59f2a5c5c67760c,100,0.9381,0.6572,0.6572,0.6397199749223059,0.8787824855923653,10000,1.6999764028005302

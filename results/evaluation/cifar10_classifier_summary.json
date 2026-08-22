@@ -1,0 +1,22 @@
+{
+  "architecture": "cifar10_resnet18_32x32",
+  "best_epoch": 45,
+  "best_validation_accuracy": 0.9444,
+  "test_loss": 0.22479709935188294,
+  "test_accuracy": 0.9381,
+  "minimum_required_test_accuracy": 0.85,
+  "classifier_accepted": true,
+  "checkpoint": "checkpoints/evaluation/cifar10_resnet18.pt",
+  "checkpoint_sha256": "a56bbcae8c4a6ef56710984917383fbf06169f3c08ee70e6b15370bfae18997e",
+  "training_seconds": 1427.5291634956375,
+  "parameter_count": 11173962,
+  "training_images": 45000,
+  "validation_images": 5000,
+  "test_images": 10000,
+  "seed": 42,
+  "python": "3.11.7",
+  "pytorch": "2.7.1+cu118",
+  "torchvision": "0.22.1+cu118",
+  "numpy": "2.4.6",
+  "git_commit": "b8eb50bf2844da7fa41be25cd9cc1244a6516197"
+}
