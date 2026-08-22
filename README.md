@@ -98,3 +98,30 @@ YAML config, never hard-coded, so a run is fully described by
 
 To be measured on the TU Freiberg cluster (Phase 1 + Phase 8). Do not run heavy
 training on the login node.
+
+## TU Freiberg PBS diagnostic job
+
+The first cluster job is a short environment check for the `teachingq` queue.
+It requests one GPU for ten minutes and reports the compute node, loaded
+modules, Python version, GPU information, PyTorch/CUDA status, and repository
+syntax. It does **not** start GAN training while the implementation is still a
+scaffold.
+
+On the cluster login node:
+
+```bash
+cd "$HOME/projects/SCP-Menuka"
+git pull --ff-only
+qsub cluster/teachingq_gpu_check.pbs
+qstat -u "$USER"
+```
+
+After the job finishes, inspect both output files:
+
+```bash
+cat cgan_gpu_check.out
+cat cgan_gpu_check.err
+```
+
+Do not run the PBS script with `bash`; submit it with `qsub` so PBS allocates
+the requested compute node and GPU.
