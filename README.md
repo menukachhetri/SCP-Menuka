@@ -6,10 +6,9 @@ This repository implements, trains, improves, and evaluates a **Conditional
 Generative Adversarial Network** for class-conditional image generation on
 **CIFAR-10** (32x32 RGB, 10 classes).
 
-> **STATUS: scaffold only.** Every module below is currently a placeholder with
-> a docstring and `TODO`s describing what it will contain and in which project
-> phase it gets implemented. Nothing here trains yet. Files are filled in
-> step by step.
+> **STATUS: staged implementation.** The environment, CIFAR-10 data pipeline,
+> and baseline conditional Generator are implemented and tested independently.
+> The remaining modules are filled in step by step before training is enabled.
 
 ---
 
@@ -134,6 +133,31 @@ qstat -u "$USER"
 After it finishes, inspect `cgan_data_check.out` and
 `cgan_data_check.err`. A denormalized real-image grid is saved as
 `results/data_check/real_cifar10_samples.png`.
+
+## Conditional Generator check
+
+The baseline Generator concatenates each noise vector with a learned class
+embedding and applies the assignment's required shape progression:
+
+| Operation | Tensor shape |
+| --- | --- |
+| Noise and label embedding | `[B,100] + [B,50] -> [B,150]` |
+| Linear projection and reshape | `[B,256,4,4]` |
+| Transposed convolution + BatchNorm + ReLU | `[B,128,8,8]` |
+| Transposed convolution + BatchNorm + ReLU | `[B,64,16,16]` |
+| Transposed convolution + Tanh | `[B,3,32,32]` |
+
+Submit the short GPU forward/backward check:
+
+```bash
+qsub cluster/teachingq_generator_check.pbs
+qstat -u "$USER"
+```
+
+The check validates output shape and range, finite gradients, and that changing
+the class label changes the output. It also saves
+`results/generator_check/untrained_generator_samples.png`. These samples are
+expected to look like noise because the Generator has not been trained yet.
 
 ## TU Freiberg PBS diagnostic job
 
