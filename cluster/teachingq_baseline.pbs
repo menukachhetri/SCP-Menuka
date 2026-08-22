@@ -46,6 +46,10 @@ fi
 source .venv/bin/activate
 echo "Activated virtual environment: $(pwd)/.venv"
 
+CGAN_DATA_ROOT="${SCRATCH:-$HOME}/cgan-cifar10"
+export CGAN_DATA_ROOT
+echo "Data root: $CGAN_DATA_ROOT"
+
 echo "Python: $(command -v python3)"
 python3 --version
 module list 2>&1 || true

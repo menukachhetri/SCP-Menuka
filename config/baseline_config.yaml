@@ -23,11 +23,13 @@ training:
 data:
   data_root: ./data/cifar10
   num_workers: 4
+  persistent_workers: false  # restart workers each epoch for reproducible resume
   augment: true            # applied to REAL images only (train split only)
 
 logging:
   sample_every: 1          # save a sample grid every N epochs
   checkpoint_every: 10
+  log_every_batches: 100
   results_dir: ./results/baseline
   checkpoint_dir: ./checkpoints/baseline
 

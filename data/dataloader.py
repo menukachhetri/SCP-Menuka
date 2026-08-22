@@ -84,6 +84,7 @@ def get_dataloaders(
 
     batch_size = int(training_config.get("batch_size", 128))
     num_workers = int(data_config.get("num_workers", 4))
+    persistent_workers = bool(data_config.get("persistent_workers", False))
     augment = bool(data_config.get("augment", False))
     download = bool(data_config.get("download", True))
     seed = int(config.get("seed", 42))
@@ -113,7 +114,7 @@ def get_dataloaders(
         "batch_size": batch_size,
         "num_workers": num_workers,
         "pin_memory": pin_memory,
-        "persistent_workers": num_workers > 0,
+        "persistent_workers": persistent_workers and num_workers > 0,
         "worker_init_fn": seed_worker,
     }
 

@@ -1,0 +1,75 @@
+#!/bin/bash
+#PBS -N cgan_smoke_train
+#PBS -q teachingq
+#PBS -l select=1:ncpus=4:mem=8GB:ngpus=1
+#PBS -l walltime=00:30:00
+#PBS -r n
+#PBS -o cgan_smoke_train.out
+#PBS -e cgan_smoke_train.err
+
+set -euo pipefail
+
+if [[ -z "${PBS_JOBID:-}" ]]; then
+    echo "Submit this script with: qsub cluster/teachingq_smoke_train.pbs"
+    exit 2
+fi
+
+cd "$PBS_O_WORKDIR"
+
+module purge
+module add python/gcc/11.4.0/3.11.7
+module add cuda/gcc/11.4.0/11.8.0
+
+if [[ ! -f .venv/bin/activate ]]; then
+    echo "Project .venv not found. Run: bash cluster/setup_environment.sh"
+    exit 4
+fi
+source .venv/bin/activate
+
+CGAN_DATA_ROOT="${SCRATCH:-$HOME}/cgan-cifar10"
+SMOKE_RUN_ID="${PBS_JOBID//./_}"
+SMOKE_RESULTS_DIR="./results/smoke_${SMOKE_RUN_ID}"
+SMOKE_CHECKPOINT_DIR="./checkpoints/smoke_${SMOKE_RUN_ID}"
+export CGAN_DATA_ROOT
+
+echo "Date: $(date --iso-8601=seconds)"
+echo "Job ID: $PBS_JOBID"
+echo "Host: $(hostname)"
+echo "Python: $(command -v python3)"
+echo "CUDA_VISIBLE_DEVICES: ${CUDA_VISIBLE_DEVICES:-not set}"
+echo "Data root: $CGAN_DATA_ROOT"
+echo "Smoke results: $SMOKE_RESULTS_DIR"
+echo "Smoke checkpoints: $SMOKE_CHECKPOINT_DIR"
+
+python3 -u -m training.train \
+    --config config/baseline_config.yaml \
+    --epochs 2 \
+    --max-batches 20 \
+    --batch-size 64 \
+    --num-workers 2 \
+    --data-root "$CGAN_DATA_ROOT" \
+    --results-dir "$SMOKE_RESULTS_DIR" \
+    --checkpoint-dir "$SMOKE_CHECKPOINT_DIR" \
+    --log-every 10 \
+    --device cuda
+
+python3 -u -m training.train \
+    --config config/baseline_config.yaml \
+    --resume "$SMOKE_CHECKPOINT_DIR/latest.pt" \
+    --epochs 3 \
+    --max-batches 5 \
+    --batch-size 64 \
+    --num-workers 2 \
+    --data-root "$CGAN_DATA_ROOT" \
+    --results-dir "$SMOKE_RESULTS_DIR" \
+    --checkpoint-dir "$SMOKE_CHECKPOINT_DIR" \
+    --log-every 5 \
+    --device cuda
+
+test -s "$SMOKE_RESULTS_DIR/history.csv"
+test -s "$SMOKE_RESULTS_DIR/history.json"
+test -s "$SMOKE_RESULTS_DIR/samples/epoch_003.png"
+test -s "$SMOKE_CHECKPOINT_DIR/latest.pt"
+test -s "$SMOKE_CHECKPOINT_DIR/final.pt"
+
+echo "Smoke training and resume checks: PASSED"

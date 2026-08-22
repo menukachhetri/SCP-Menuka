@@ -9,8 +9,8 @@ Generative Adversarial Network** for class-conditional image generation on
 > **STATUS: staged implementation.** The environment, CIFAR-10 data pipeline,
 > baseline conditional Generator, and baseline conditional Discriminator are
 > implemented and tested independently. Their BCE losses and one complete
-> optimization step are also verified. Multi-epoch training remains disabled
-> until the next phase.
+> optimization step are also verified. The checkpointable multi-epoch trainer
+> is implemented and awaits its bounded cluster smoke test before a long run.
 
 ---
 
@@ -68,7 +68,7 @@ project/
 └── results/                  # generated images, plots, logs (git-ignored)
 ```
 
-## Setup (to be finalized once we inspect the cluster)
+## Setup
 
 ```bash
 python -m venv .venv
@@ -76,17 +76,22 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage (to be filled in as scripts are implemented)
+## Training usage
 
 ```bash
 # train baseline
 python -m training.train --config config/baseline_config.yaml
 
-# train improved
+# train improved (only after the improved-model phase is complete)
 python -m training.train --config config/improved_config.yaml
 
+# resume an interrupted baseline run
+python -m training.train --config config/baseline_config.yaml \
+  --resume checkpoints/baseline/latest.pt
+
 # generate samples / plots
-python -m evaluation.evaluate --config config/baseline_config.yaml --checkpoint checkpoints/baseline_final.pt
+python -m evaluation.evaluate --config config/baseline_config.yaml \
+  --checkpoint checkpoints/baseline/final.pt
 ```
 
 ## Reproducibility
@@ -215,6 +220,27 @@ during the Generator-only update. A diagnostic grid is saved at
 `results/training_step/one_step_samples.png`; it should still look like noise
 after only one optimization step.
 
+## Multi-epoch trainer smoke test
+
+The full trainer records epoch metrics in both CSV and JSON, writes a resolved
+configuration, creates fixed-noise sample grids, and atomically saves latest,
+periodic, and final checkpoints. A checkpoint contains both networks, both Adam
+optimizers, training history, fixed samples, and random-number-generator states.
+
+Before a long run, submit the bounded smoke job:
+
+```bash
+qsub cluster/teachingq_smoke_train.pbs
+qstat -u "$USER"
+```
+
+It trains two epochs with 20 batches per epoch and then launches a new Python
+process that resumes `latest.pt` for a third epoch with five batches. Each PBS
+job writes to unique `results/smoke_<job-id>/` and
+`checkpoints/smoke_<job-id>/` directories. Its final line must be
+`Smoke training and resume checks: PASSED` before starting the 100-epoch
+baseline.
+
 ## TU Freiberg PBS diagnostic job
 
 The first cluster job is a short environment check for the `teachingq` queue.
@@ -242,7 +268,7 @@ cat cgan_gpu_check.err
 Do not run the PBS script with `bash`; submit it with `qsub` so PBS allocates
 the requested compute node and GPU.
 
-## Separate baseline and improved PBS jobs
+## Long baseline and improved PBS jobs
 
 The two training configurations have separate `teachingq` submission scripts:
 
@@ -256,14 +282,14 @@ They load the Python 3.11.7 and CUDA 11.8 modules, require the project `.venv`,
 verify PyTorch/CUDA access, record the Git commit, and write job-specific logs
 under `logs/`.
 
-Submit them separately from the repository root:
+The baseline script becomes eligible only after the smoke test passes. The
+improved script must wait until the improved architecture and experiment config
+are designed and independently tested. Do not submit both together.
+
+When the corresponding phase is approved, submit one experiment from the
+repository root:
 
 ```bash
 qsub cluster/teachingq_baseline.pbs
-qsub cluster/teachingq_improved.pbs
 qstat -u "$USER"
 ```
-
-The scripts deliberately stop if scaffold `NotImplementedError` placeholders
-remain. Complete and test the implementation with a short experiment before
-submitting either full training job.
