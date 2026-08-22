@@ -7,9 +7,9 @@ Generative Adversarial Network** for class-conditional image generation on
 **CIFAR-10** (32x32 RGB, 10 classes).
 
 > **STATUS:** Baseline and controlled improved models have each completed 100
-> epochs. Training diagnostics, direct sample comparisons, and matched FID/KID
-> evaluation are complete. Classifier-based conditional label evaluation is
-> ready for the teaching cluster.
+> epochs. Training diagnostics, direct sample comparisons, matched FID/KID
+> evaluation, and classifier-based conditional label evaluation are complete.
+> All reproducible results are versioned under `results/`.
 
 ## Project contributor
 
