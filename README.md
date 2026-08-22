@@ -7,8 +7,9 @@ Generative Adversarial Network** for class-conditional image generation on
 **CIFAR-10** (32x32 RGB, 10 classes).
 
 > **STATUS: staged implementation.** The environment, CIFAR-10 data pipeline,
-> and baseline conditional Generator are implemented and tested independently.
-> The remaining modules are filled in step by step before training is enabled.
+> baseline conditional Generator, and baseline conditional Discriminator are
+> implemented and tested independently. The remaining modules are filled in
+> step by step before training is enabled.
 
 ---
 
@@ -158,6 +159,31 @@ The check validates output shape and range, finite gradients, and that changing
 the class label changes the output. It also saves
 `results/generator_check/untrained_generator_samples.png`. These samples are
 expected to look like noise because the Generator has not been trained yet.
+
+## Conditional Discriminator check
+
+The baseline Discriminator follows the reverse spatial progression:
+
+| Operation | Tensor shape |
+| --- | --- |
+| Input RGB images | `[B,3,32,32]` |
+| Convolution + LeakyReLU | `[B,64,16,16]` |
+| Convolution + BatchNorm + LeakyReLU | `[B,128,8,8]` |
+| Convolution + BatchNorm + LeakyReLU | `[B,256,4,4]` |
+| Flatten + label embedding | `[B,4096] + [B,50] -> [B,4146]` |
+| Linear + Sigmoid | `[B,1]` probability |
+
+Submit the integrated real/fake forward/backward check:
+
+```bash
+qsub cluster/teachingq_discriminator_check.pbs
+qstat -u "$USER"
+```
+
+The check reads one real CIFAR-10 batch, creates a detached fake batch with the
+Generator, verifies both probability tensors, computes the baseline binary
+cross-entropy test loss, and confirms finite Discriminator gradients. It does
+not update model weights or train either network.
 
 ## TU Freiberg PBS diagnostic job
 
