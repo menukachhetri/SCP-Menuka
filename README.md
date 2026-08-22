@@ -11,6 +11,12 @@ Generative Adversarial Network** for class-conditional image generation on
 > evaluation are complete. Classifier-based conditional label evaluation is
 > ready for the teaching cluster.
 
+## Project contributor
+
+- **[Hussnain Raza (@hussnain-raza-dr)](https://github.com/hussnain-raza-dr)**
+  — primary contributor, credited with **100% of the software implementation
+  and technical project work**.
+
 ---
 
 ## ⚠️ Assignment inconsistency (documented on purpose)
