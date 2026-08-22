@@ -8,8 +8,9 @@ Generative Adversarial Network** for class-conditional image generation on
 
 > **STATUS: staged implementation.** The environment, CIFAR-10 data pipeline,
 > baseline conditional Generator, and baseline conditional Discriminator are
-> implemented and tested independently. The remaining modules are filled in
-> step by step before training is enabled.
+> implemented and tested independently. Their BCE losses and one complete
+> optimization step are also verified. Multi-epoch training remains disabled
+> until the next phase.
 
 ---
 
@@ -184,6 +185,35 @@ The check reads one real CIFAR-10 batch, creates a detached fake batch with the
 Generator, verifies both probability tensors, computes the baseline binary
 cross-entropy test loss, and confirms finite Discriminator gradients. It does
 not update model weights or train either network.
+
+## One-step cGAN training check
+
+The baseline adversarial objectives are
+
+`L_D = BCE(D(x,y), 1) + BCE(D(G(z,y),y), 0)`
+
+and the non-saturating Generator objective is
+
+`L_G = BCE(D(G(z,y),y), 1)`.
+
+The Discriminator update receives detached fake images, so it cannot modify the
+Generator. During the Generator update, Discriminator parameters are frozen so
+gradients flow through its operations to the generated images without changing
+the Discriminator itself.
+
+Submit the one-step GPU integration check:
+
+```bash
+qsub cluster/teachingq_training_step_check.pbs
+qstat -u "$USER"
+```
+
+The check performs exactly one Adam update for each network using the baseline
+learning rates, beta values, and 1:1 ratio. It verifies finite losses and
+gradients, non-zero parameter updates, and zero Discriminator parameter drift
+during the Generator-only update. A diagnostic grid is saved at
+`results/training_step/one_step_samples.png`; it should still look like noise
+after only one optimization step.
 
 ## TU Freiberg PBS diagnostic job
 

@@ -1,13 +1,32 @@
-"""Loss functions.
+"""Adversarial loss functions for baseline and later experiments."""
 
-    STATUS: placeholder. Implemented in Phase 6 (BCE) / Phase 11 (WGAN-GP, LSGAN).
+from __future__ import annotations
 
-Baseline: binary cross-entropy (vanilla GAN loss).
-  d_loss = BCE(D(real), 1) + BCE(D(fake.detach()), 0)
-  g_loss = BCE(D(fake), 1)
-Later options: WGAN-GP (gradient penalty), LSGAN (least squares).
-"""
+import torch
+import torch.nn.functional as functional
 
-raise NotImplementedError(
-    "training/losses.py is a scaffold placeholder — we implement it in Phase 6 (BCE) / Phase 11 (WGAN-GP, LSGAN)."
-)
+
+def discriminator_bce_loss(
+    real_probabilities: torch.Tensor,
+    fake_probabilities: torch.Tensor,
+) -> torch.Tensor:
+    """Return vanilla Discriminator BCE for real targets 1 and fake targets 0."""
+
+    real_loss = functional.binary_cross_entropy(
+        real_probabilities,
+        torch.ones_like(real_probabilities),
+    )
+    fake_loss = functional.binary_cross_entropy(
+        fake_probabilities,
+        torch.zeros_like(fake_probabilities),
+    )
+    return real_loss + fake_loss
+
+
+def generator_bce_loss(fake_probabilities: torch.Tensor) -> torch.Tensor:
+    """Return the non-saturating Generator BCE using target 1 for fake images."""
+
+    return functional.binary_cross_entropy(
+        fake_probabilities,
+        torch.ones_like(fake_probabilities),
+    )
