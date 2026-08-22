@@ -117,6 +117,24 @@ torchvision 0.22.1, followed by the remaining packages in `requirements.txt`.
 The login node normally has no visible GPU, so CUDA must be verified through
 the PBS diagnostic job below.
 
+## CIFAR-10 data check
+
+The Phase 3 data pipeline downloads CIFAR-10, creates reproducible train/test
+loaders, maps RGB tensors from `[0, 1]` to `[-1, 1]`, and optionally applies a
+horizontal flip to real training images only. On the cluster, the dataset is
+stored under `$SCRATCH/cgan-cifar10` rather than inside the Git repository.
+
+Submit the short CPU data check:
+
+```bash
+qsub cluster/teachingq_data_check.pbs
+qstat -u "$USER"
+```
+
+After it finishes, inspect `cgan_data_check.out` and
+`cgan_data_check.err`. A denormalized real-image grid is saved as
+`results/data_check/real_cifar10_samples.png`.
+
 ## TU Freiberg PBS diagnostic job
 
 The first cluster job is a short environment check for the `teachingq` queue.
