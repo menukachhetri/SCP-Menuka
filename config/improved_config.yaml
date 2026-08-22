@@ -1,0 +1,36 @@
+# Improved model config. Starts as a COPY of the baseline. You will change
+# ONE major factor at a time (Phase 11/12) and record each change as its own
+# experiment. Keep the baseline file untouched as the reference point.
+
+model:
+  latent_dim: 100
+  embed_dim: 50
+  num_classes: 10
+  image_size: 32
+  image_channels: 3
+  generator_channels: [256, 128, 64]
+  discriminator_channels: [64, 128, 256]
+  # TODO (Phase 11): e.g. norm: spectral | instance ; activation: gelu ; residual: true
+
+training:
+  batch_size: 128
+  num_epochs: 100
+  lr_g: 0.0002
+  lr_d: 0.0002
+  beta1: 0.5
+  beta2: 0.999
+  d_steps_per_g: 1
+  loss: bce                # TODO (Phase 11): try wgan_gp | lsgan
+
+data:
+  data_root: ./data/cifar10
+  num_workers: 4
+  augment: true
+
+logging:
+  sample_every: 1
+  checkpoint_every: 10
+  results_dir: ./results/improved
+  checkpoint_dir: ./checkpoints/improved
+
+seed: 42

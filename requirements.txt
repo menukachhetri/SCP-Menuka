@@ -1,0 +1,8 @@
+# Fill exact versions with `pip freeze > requirements.txt` once the
+# environment on the cluster is confirmed (Phase 1). Leave loose for now.
+torch
+torchvision
+numpy
+pyyaml
+matplotlib
+tqdm

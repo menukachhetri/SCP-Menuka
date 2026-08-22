@@ -1,0 +1,100 @@
+# Conditional GAN (cGAN) on CIFAR-10 — Scientific Programming Project
+
+TU Bergakademie Freiberg · Praktikum Wissenschaftliches Rechnen · WS 2025/26
+
+This repository implements, trains, improves, and evaluates a **Conditional
+Generative Adversarial Network** for class-conditional image generation on
+**CIFAR-10** (32x32 RGB, 10 classes).
+
+> **STATUS: scaffold only.** Every module below is currently a placeholder with
+> a docstring and `TODO`s describing what it will contain and in which project
+> phase it gets implemented. Nothing here trains yet. Files are filled in
+> step by step.
+
+---
+
+## ⚠️ Assignment inconsistency (documented on purpose)
+
+The official assignment PDF is internally inconsistent about the dataset:
+
+| Where in the PDF | Says |
+| --- | --- |
+| Project Overview | "Tiny ImageNet dataset" |
+| Dataset section | **CIFAR-10** (explicit code: `datasets.CIFAR10`) |
+| Baseline architecture | Generator outputs **32x32x3** — matches CIFAR-10 |
+| Example config snippet | `num_classes: 15`, `image_size: 64` — matches *neither* CIFAR-10 nor the 32x32 architecture |
+
+**Decision (until the instructor clarifies):** follow the *detailed* CIFAR-10
+specification, because it is stated explicitly, backed by runnable code, and
+consistent with the 32x32 baseline architecture. That means:
+
+- dataset = CIFAR-10
+- `num_classes = 10`
+- `image_size = 32`
+- generator channel plan `256 -> 128 -> 64 -> 3` (from the architecture section,
+  not the `[512,256,128,64]` example snippet, which belongs to a 64x64 pipeline)
+
+If the instructor says "use Tiny ImageNet / 64x64 / 15 classes", only the config
+files need to change — the code is written to read those numbers from YAML.
+
+---
+
+## Repository layout
+
+```
+project/
+├── README.md                 # this file
+├── requirements.txt          # pinned versions (fill with `pip freeze` at the end)
+├── .gitignore
+├── config/
+│   ├── baseline_config.yaml  # official baseline hyperparameters
+│   └── improved_config.yaml  # your improved-model config
+├── data/
+│   └── dataloader.py         # CIFAR-10 loading, normalization, augmentation   [Phase 3]
+├── models/
+│   ├── generator.py          # baseline + improved generators                  [Phase 4/6/11]
+│   ├── discriminator.py      # baseline + improved discriminators              [Phase 5/6/11]
+│   └── cgan.py               # ties G+D together, sampling helpers             [Phase 6]
+├── training/
+│   ├── train.py              # CLI training loop, checkpoints, logging         [Phase 6/8]
+│   └── losses.py             # BCE / (later) WGAN-GP, LSGAN                     [Phase 6/11]
+├── evaluation/
+│   ├── evaluate.py           # sample generation, metrics                      [Phase 9/14]
+│   └── visualize.py          # loss curves, image grids, interpolation         [Phase 9]
+├── utils/
+│   └── seed.py               # global seed / determinism                       [done]
+├── checkpoints/              # saved weights (git-ignored)
+└── results/                  # generated images, plots, logs (git-ignored)
+```
+
+## Setup (to be finalized once we inspect the cluster)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Usage (to be filled in as scripts are implemented)
+
+```bash
+# train baseline
+python -m training.train --config config/baseline_config.yaml
+
+# train improved
+python -m training.train --config config/improved_config.yaml
+
+# generate samples / plots
+python -m evaluation.evaluate --config config/baseline_config.yaml --checkpoint checkpoints/baseline_final.pt
+```
+
+## Reproducibility
+
+All randomness is seeded via `utils/seed.py`. Every hyperparameter lives in a
+YAML config, never hard-coded, so a run is fully described by
+`(config file, seed, code commit hash)`.
+
+## Hardware / runtime
+
+To be measured on the TU Freiberg cluster (Phase 1 + Phase 8). Do not run heavy
+training on the login node.

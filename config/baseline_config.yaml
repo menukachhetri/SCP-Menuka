@@ -1,0 +1,34 @@
+# Baseline conditional DCGAN — official assignment parameters.
+# Values follow the DETAILED 32x32 CIFAR-10 spec (see README inconsistency note).
+
+model:
+  latent_dim: 100          # nz : size of noise vector z
+  embed_dim: 50            # size of learnable class embedding
+  num_classes: 10          # CIFAR-10
+  image_size: 32
+  image_channels: 3
+  generator_channels: [256, 128, 64]      # 4x4 -> 8x8 -> 16x16 -> (out) 32x32
+  discriminator_channels: [64, 128, 256]  # 32x32 -> 16 -> 8 -> 4
+
+training:
+  batch_size: 128          # assignment: 64-128 depending on GPU memory
+  num_epochs: 100
+  lr_g: 0.0002             # 2e-4
+  lr_d: 0.0002             # 2e-4
+  beta1: 0.5
+  beta2: 0.999
+  d_steps_per_g: 1         # 1:1 discriminator:generator ratio (baseline)
+  loss: bce                # vanilla GAN loss
+
+data:
+  data_root: ./data/cifar10
+  num_workers: 4
+  augment: true            # applied to REAL images only (train split only)
+
+logging:
+  sample_every: 1          # save a sample grid every N epochs
+  checkpoint_every: 10
+  results_dir: ./results/baseline
+  checkpoint_dir: ./checkpoints/baseline
+
+seed: 42
