@@ -1,4 +1,4 @@
-"""Class-conditional DCGAN Discriminator used by the baseline experiment."""
+"""Class-conditional Discriminators for baseline and improved experiments."""
 
 from __future__ import annotations
 
@@ -14,7 +14,10 @@ class ConditionalDiscriminator(nn.Module):
 
     The baseline converts ``[B, 3, 32, 32]`` images into
     ``[B, 256, 4, 4]`` features. Flattened image features are concatenated with
-    a learned class embedding before a Sigmoid real/fake prediction.
+    a learned class embedding before a Sigmoid real/fake prediction. The
+    improved variant uses a projection head: globally pooled image features
+    contribute both an unconditional score and an inner product with the
+    selected class embedding.
     """
 
     def __init__(
@@ -25,6 +28,7 @@ class ConditionalDiscriminator(nn.Module):
         image_size: int = 32,
         channels: Sequence[int] = (64, 128, 256),
         negative_slope: float = 0.2,
+        conditioning: str = "concatenate",
     ) -> None:
         super().__init__()
 
@@ -34,6 +38,7 @@ class ConditionalDiscriminator(nn.Module):
         self.image_size = int(image_size)
         self.channels = tuple(int(channel) for channel in channels)
         self.negative_slope = float(negative_slope)
+        self.conditioning = str(conditioning).lower()
 
         if min(self.num_classes, self.embed_dim, self.image_channels) <= 0:
             raise ValueError("num_classes, embed_dim, and image_channels must be positive.")
@@ -41,6 +46,10 @@ class ConditionalDiscriminator(nn.Module):
             raise ValueError("All Discriminator channels must be positive.")
         if self.negative_slope < 0:
             raise ValueError("negative_slope cannot be negative.")
+        if self.conditioning not in {"concatenate", "projection"}:
+            raise ValueError(
+                "conditioning must be either 'concatenate' or 'projection'."
+            )
 
         downsample_factor = 2 ** len(self.channels)
         if self.image_size % downsample_factor != 0:
@@ -72,12 +81,20 @@ class ConditionalDiscriminator(nn.Module):
             input_channels = output_channels
 
         self.features = nn.Sequential(*convolution_layers)
-        self.label_embedding = nn.Embedding(self.num_classes, self.embed_dim)
-        flattened_features = self.channels[-1] * self.feature_size**2
-        self.classifier = nn.Sequential(
-            nn.Linear(flattened_features + self.embed_dim, 1),
-            nn.Sigmoid(),
-        )
+        if self.conditioning == "concatenate":
+            self.label_embedding = nn.Embedding(self.num_classes, self.embed_dim)
+            flattened_features = self.channels[-1] * self.feature_size**2
+            self.classifier = nn.Sequential(
+                nn.Linear(flattened_features + self.embed_dim, 1),
+                nn.Sigmoid(),
+            )
+        else:
+            projection_features = self.channels[-1]
+            self.label_embedding = nn.Embedding(
+                self.num_classes,
+                projection_features,
+            )
+            self.classifier = nn.Linear(projection_features, 1)
         self.apply(self._initialize_weights)
 
     @classmethod
@@ -91,6 +108,7 @@ class ConditionalDiscriminator(nn.Module):
             image_channels=int(model_config.get("image_channels", 3)),
             image_size=int(model_config.get("image_size", 32)),
             channels=model_config.get("discriminator_channels", (64, 128, 256)),
+            conditioning=str(model_config.get("conditioning", "concatenate")),
         )
 
     @staticmethod
@@ -130,10 +148,23 @@ class ConditionalDiscriminator(nn.Module):
         ):
             raise ValueError(f"labels must be between 0 and {self.num_classes - 1}.")
 
-        image_features = self.features(images).flatten(start_dim=1)
+        feature_maps = self.features(images)
         embedded_labels = self.label_embedding(labels)
-        conditioned_features = torch.cat((image_features, embedded_labels), dim=1)
-        return self.classifier(conditioned_features)
+        if self.conditioning == "concatenate":
+            image_features = feature_maps.flatten(start_dim=1)
+            conditioned_features = torch.cat(
+                (image_features, embedded_labels),
+                dim=1,
+            )
+            return self.classifier(conditioned_features)
+
+        pooled_features = feature_maps.sum(dim=(2, 3))
+        unconditional_logits = self.classifier(pooled_features)
+        projection_logits = (pooled_features * embedded_labels).sum(
+            dim=1,
+            keepdim=True,
+        )
+        return torch.sigmoid(unconditional_logits + projection_logits)
 
 
 # Short name used by the later cGAN wrapper and training loop.

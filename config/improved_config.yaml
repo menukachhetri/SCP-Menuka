@@ -1,6 +1,7 @@
-# Improved model config. Starts as a COPY of the baseline. You will change
-# ONE major factor at a time (Phase 11/12) and record each change as its own
-# experiment. Keep the baseline file untouched as the reference point.
+# Controlled improved experiment. Exactly one major factor differs from the
+# baseline: a projection Discriminator replaces late label concatenation.
+# Generator, loss, optimizer, data, seed, batch size, and epoch count remain
+# unchanged so measured differences can be attributed to the conditioning head.
 
 model:
   latent_dim: 100
@@ -10,7 +11,7 @@ model:
   image_channels: 3
   generator_channels: [256, 128, 64]
   discriminator_channels: [64, 128, 256]
-  # TODO (Phase 11): e.g. norm: spectral | instance ; activation: gelu ; residual: true
+  conditioning: projection
 
 training:
   batch_size: 128
@@ -20,7 +21,7 @@ training:
   beta1: 0.5
   beta2: 0.999
   d_steps_per_g: 1
-  loss: bce                # TODO (Phase 11): try wgan_gp | lsgan
+  loss: bce
 
 data:
   data_root: ./data/cifar10

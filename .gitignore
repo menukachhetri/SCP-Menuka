@@ -13,6 +13,22 @@ checkpoints/*
 results/*
 !results/.gitkeep
 
+# Small report artifacts may be versioned; keep sample grids and checkpoints out.
+!results/baseline/
+results/baseline/*
+!results/baseline/history.csv
+!results/baseline/plots/
+results/baseline/plots/*
+!results/baseline/plots/*.png
+!results/baseline/plots/*.pdf
+!results/improved/
+results/improved/*
+!results/improved/history.csv
+!results/improved/plots/
+results/improved/plots/*
+!results/improved/plots/*.png
+!results/improved/plots/*.pdf
+
 # Notebooks / editor
 .ipynb_checkpoints/
 .vscode/

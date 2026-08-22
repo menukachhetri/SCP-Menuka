@@ -1,4 +1,4 @@
-"""Run and verify exactly one baseline cGAN optimization step."""
+"""Run and verify exactly one configured cGAN optimization step."""
 
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ def main() -> None:
     print(f"Generator parameter update L1: {generator_update:.6f}")
     print(f"Discriminator parameter drift during G step: {discriminator_drift:.6f}")
     print(f"Sample grid: {output_path.resolve()}")
-    print("One complete baseline cGAN optimization step: PASSED")
+    print("One complete cGAN optimization step: PASSED")
 
 
 if __name__ == "__main__":

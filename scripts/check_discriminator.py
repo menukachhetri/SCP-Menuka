@@ -1,4 +1,4 @@
-"""Validate the baseline conditional Discriminator on real and fake images."""
+"""Validate a configured conditional Discriminator on real and fake images."""
 
 from __future__ import annotations
 
@@ -116,6 +116,7 @@ def main() -> None:
     if device.type == "cuda":
         print(f"GPU: {torch.cuda.get_device_name(device)}")
     print(f"Data root: {Path(args.data_root).expanduser().resolve()}")
+    print(f"Conditioning: {discriminator.conditioning}")
     print(f"Discriminator parameters: {parameter_count:,}")
     print(f"Real image shape: {tuple(real_images.shape)}")
     print(f"Fake image shape: {tuple(fake_images.shape)}")

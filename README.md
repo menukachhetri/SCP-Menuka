@@ -6,11 +6,10 @@ This repository implements, trains, improves, and evaluates a **Conditional
 Generative Adversarial Network** for class-conditional image generation on
 **CIFAR-10** (32x32 RGB, 10 classes).
 
-> **STATUS: staged implementation.** The environment, CIFAR-10 data pipeline,
-> baseline conditional Generator, and baseline conditional Discriminator are
-> implemented and tested independently. Their BCE losses and one complete
-> optimization step are also verified. The checkpointable multi-epoch trainer
-> is implemented and awaits its bounded cluster smoke test before a long run.
+> **STATUS: staged implementation.** Baseline training for 100 epochs and its
+> comparison plots are complete. The controlled improved model replaces only
+> the Discriminator conditioning head with a projection head; it must pass the
+> improved smoke-and-resume job before its separate 100-epoch run.
 
 ---
 
@@ -261,6 +260,36 @@ saved during training. It writes high-resolution PNG and vector PDF versions of:
 
 All outputs are stored under `results/baseline/plots/` and are ignored by Git.
 
+## Improved projection Discriminator
+
+The first controlled improvement targets the weak class conditioning visible in
+the baseline samples. Instead of concatenating a 50-dimensional label embedding
+only at the final classifier, the improved Discriminator computes
+
+`logit(x, y) = u(h(x)) + <v_y, h(x)>`,
+
+where `h(x)` is the globally pooled convolutional feature vector, `u` is the
+unconditional real/fake head, and `v_y` is the learned embedding for class `y`.
+The Generator, BCE objective, optimizer settings, data pipeline, random seed,
+batch size, and 100-epoch schedule remain identical to the baseline. This keeps
+the experiment attributable to one changed factor.
+
+Before the full improved run, submit its independent GPU smoke test:
+
+```bash
+qsub cluster/teachingq_improved_smoke.pbs
+qstat -u "$USER"
+```
+
+The job validates projection conditioning on real and generated CIFAR-10
+images, performs one complete optimization step, trains two bounded epochs, and
+resumes in a new process for epoch three. Do not submit the full improved job
+unless the output ends with:
+
+```text
+Improved projection-cGAN smoke and resume checks: PASSED
+```
+
 ## TU Freiberg PBS diagnostic job
 
 The first cluster job is a short environment check for the `teachingq` queue.
@@ -302,14 +331,14 @@ They load the Python 3.11.7 and CUDA 11.8 modules, require the project `.venv`,
 verify PyTorch/CUDA access, record the Git commit, and write job-specific logs
 under `logs/`.
 
-The baseline script becomes eligible only after the smoke test passes. The
-improved script must wait until the improved architecture and experiment config
-are designed and independently tested. Do not submit both together.
+The baseline run is complete. The improved script becomes eligible only after
+`teachingq_improved_smoke.pbs` passes. Do not submit smoke and full training
+together.
 
-When the corresponding phase is approved, submit one experiment from the
+After the improved smoke test passes, submit the improved experiment from the
 repository root:
 
 ```bash
-qsub cluster/teachingq_baseline.pbs
+qsub cluster/teachingq_improved.pbs
 qstat -u "$USER"
 ```
