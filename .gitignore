@@ -18,5 +18,8 @@ results/*
 .vscode/
 .idea/
 
+# Cluster job logs
+logs/
+
 # OS
 .DS_Store

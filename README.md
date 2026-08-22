@@ -125,3 +125,28 @@ cat cgan_gpu_check.err
 
 Do not run the PBS script with `bash`; submit it with `qsub` so PBS allocates
 the requested compute node and GPU.
+
+## Separate baseline and improved PBS jobs
+
+The two training configurations have separate `teachingq` submission scripts:
+
+| Experiment | PBS script | Configuration |
+| --- | --- | --- |
+| Baseline | `cluster/teachingq_baseline.pbs` | `config/baseline_config.yaml` |
+| Improved | `cluster/teachingq_improved.pbs` | `config/improved_config.yaml` |
+
+Both scripts request one GPU, four CPU cores, 16 GB RAM, and up to 12 hours.
+They activate the project `.venv` when it exists, verify PyTorch/CUDA access,
+record the Git commit, and write job-specific logs under `logs/`.
+
+Submit them separately from the repository root:
+
+```bash
+qsub cluster/teachingq_baseline.pbs
+qsub cluster/teachingq_improved.pbs
+qstat -u "$USER"
+```
+
+The scripts deliberately stop if scaffold `NotImplementedError` placeholders
+remain. Complete and test the implementation with a short experiment before
+submitting either full training job.
