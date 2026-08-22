@@ -1,0 +1,59 @@
+{
+  "protocol": {
+    "reference_dataset": "CIFAR-10",
+    "reference_split": "test",
+    "balanced_reference_sampling": true,
+    "balanced_generated_labels": true,
+    "paired_noise_and_labels_between_experiments": true,
+    "num_samples": 10000,
+    "batch_size": 64,
+    "generation_seed": 42,
+    "inception_feature_dimension": 2048,
+    "metric_input": "uint8 RGB [0, 255]",
+    "kid_subsets": 100,
+    "kid_subset_size": 1000,
+    "real_feature_seconds": 19.43307748483494,
+    "device": "cuda",
+    "gpu": "Quadro RTX 5000",
+    "python": "3.11.7",
+    "pytorch": "2.7.1+cu118",
+    "torchvision": "0.22.1+cu118",
+    "torchmetrics": "1.9.0",
+    "torch_fidelity": "0.4.0",
+    "git_commit": "92edf50f8ed238d76870d5ee40d614076276ae22"
+  },
+  "experiments": [
+    {
+      "experiment": "Baseline",
+      "conditioning": "late_concatenation",
+      "checkpoint": "checkpoints/baseline/final.pt",
+      "checkpoint_epoch": 100,
+      "checkpoint_global_step": 39000,
+      "checkpoint_sha256": "890e2516c96ff0400d7400ee2943783efc13288516bff503a3fcfe0a6f70b410",
+      "fid": 36.648353576660156,
+      "kid_mean": 0.023617306724190712,
+      "kid_std": 0.0015994205605238676,
+      "num_real": 10000,
+      "num_generated": 10000,
+      "fake_feature_seconds": 19.52493058796972,
+      "metric_compute_seconds": 2.184412967879325,
+      "peak_cuda_memory_mib": 2052.48583984375
+    },
+    {
+      "experiment": "Improved",
+      "conditioning": "projection",
+      "checkpoint": "checkpoints/improved/final.pt",
+      "checkpoint_epoch": 100,
+      "checkpoint_global_step": 39000,
+      "checkpoint_sha256": "4b7354a8d07299e0360d819cea6be89117620d0e839188bbc59f2a5c5c67760c",
+      "fid": 33.78511428833008,
+      "kid_mean": 0.020316438749432564,
+      "kid_std": 0.0013000239850953221,
+      "num_real": 10000,
+      "num_generated": 10000,
+      "fake_feature_seconds": 19.503001136239618,
+      "metric_compute_seconds": 1.6170862289145589,
+      "peak_cuda_memory_mib": 2052.48583984375
+    }
+  ]
+}
