@@ -16,6 +16,17 @@ fi
 
 cd "$PBS_O_WORKDIR"
 
+module purge
+module add python/gcc/11.4.0/3.11.7
+module add cuda/gcc/11.4.0/11.8.0
+
+if [[ -f .venv/bin/activate ]]; then
+    source .venv/bin/activate
+    echo "Activated virtual environment: $(pwd)/.venv"
+else
+    echo "Project .venv is missing. Run: bash cluster/setup_environment.sh"
+fi
+
 echo "=== PBS job information ==="
 echo "Date: $(date --iso-8601=seconds)"
 echo "Job ID: $PBS_JOBID"

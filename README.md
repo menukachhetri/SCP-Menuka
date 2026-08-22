@@ -99,6 +99,24 @@ YAML config, never hard-coded, so a run is fully described by
 To be measured on the TU Freiberg cluster (Phase 1 + Phase 8). Do not run heavy
 training on the login node.
 
+## TU Freiberg Python environment
+
+The cluster has no PyTorch module. This project therefore uses the available
+Python 3.11.7 module, the CUDA 11.8 module, and a project-local `.venv`. CUDA
+11.8 is selected for compatibility with the cluster's GPU nodes.
+
+Create or update the environment once on the login node:
+
+```bash
+cd "$HOME/projects/SCP-Menuka"
+bash cluster/setup_environment.sh
+```
+
+The setup installs the pinned CUDA 11.8 builds of PyTorch 2.7.1 and
+torchvision 0.22.1, followed by the remaining packages in `requirements.txt`.
+The login node normally has no visible GPU, so CUDA must be verified through
+the PBS diagnostic job below.
+
 ## TU Freiberg PBS diagnostic job
 
 The first cluster job is a short environment check for the `teachingq` queue.
@@ -136,8 +154,9 @@ The two training configurations have separate `teachingq` submission scripts:
 | Improved | `cluster/teachingq_improved.pbs` | `config/improved_config.yaml` |
 
 Both scripts request one GPU, four CPU cores, 16 GB RAM, and up to 12 hours.
-They activate the project `.venv` when it exists, verify PyTorch/CUDA access,
-record the Git commit, and write job-specific logs under `logs/`.
+They load the Python 3.11.7 and CUDA 11.8 modules, require the project `.venv`,
+verify PyTorch/CUDA access, record the Git commit, and write job-specific logs
+under `logs/`.
 
 Submit them separately from the repository root:
 
