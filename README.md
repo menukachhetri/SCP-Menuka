@@ -9,7 +9,9 @@ Generative Adversarial Network** for class-conditional image generation on
 > **STATUS:** Baseline and controlled improved models have each completed 100
 > epochs. Training diagnostics, direct sample comparisons, matched FID/KID
 > evaluation, and classifier-based conditional label evaluation are complete.
-> All reproducible results are versioned under `results/`.
+> Latent interpolation and class-variation grids are implemented; run
+> `cluster/teachingq_latent_space.pbs` to produce them from the final
+> checkpoints. All reproducible results are versioned under `results/`.
 
 ## Project contributor
 
@@ -66,7 +68,8 @@ project/
 │   └── losses.py             # BCE / (later) WGAN-GP, LSGAN                     [Phase 6/11]
 ├── evaluation/
 │   ├── evaluate.py           # sample generation, metrics                      [Phase 9/14]
-│   └── visualize.py          # loss curves, image grids, interpolation         [Phase 9]
+│   ├── latent_space.py       # latent interpolation + class-variation grids    [Phase 9]
+│   └── visualize.py          # loss curves, sample-progression grids           [Phase 9]
 ├── utils/
 │   └── seed.py               # global seed / determinism                       [done]
 ├── checkpoints/              # saved weights (git-ignored)
@@ -408,6 +411,44 @@ This is a classifier-based proxy for conditional fidelity, not a replacement
 for human semantic assessment. The classifier checkpoint remains ignored by
 Git because it is a large derived artifact; its SHA-256 and measured test
 accuracy are recorded with the evaluation results.
+
+## Latent interpolation and class variation
+
+Two qualitative grids show how the final Generators use their two inputs.
+Both models receive identical latent vectors and labels (seed 42), so each
+figure is a paired, side-by-side comparison:
+
+- **`latent_interpolation`** — one row per class. The label stays fixed while
+  the latent vector moves from a start vector `z_a` to an end vector `z_b` in
+  10 steps (`α = 0 … 1`). Smooth changes along a row indicate a continuous
+  latent space; sudden jumps point to disconnected modes.
+- **`class_variation`** — one row per fixed latent vector (`z1 … z8`), one
+  column per CIFAR-10 class. Only the label changes along a row, so the
+  object category should change while attributes such as colour, pose, and
+  background stay similar.
+
+The job needs only the two final checkpoints and runs on CPU in a few
+minutes:
+
+```bash
+LATENT_JOB=$(qsub cluster/teachingq_latent_space.pbs)
+echo "$LATENT_JOB"
+qstat "$LATENT_JOB"
+tail -F "logs/cgan_latent_space_${LATENT_JOB}.out"
+```
+
+The output must end with `Latent-space artifact checks: PASSED`. Outputs are
+stored under `results/evaluation/`:
+
+- `latent_interpolation.{png,pdf}`
+- `class_variation.{png,pdf}`
+- `latent_space_results.json` with the protocol, checkpoint SHA-256 hashes, and
+  mean/max adjacent-frame L1 distances along each interpolation path
+
+The default is linear interpolation. With a 100-dimensional Gaussian latent,
+the linear midpoint has only about 70% of a typical sample's norm; add
+`--interpolation-method slerp` to the job's Python command to keep
+intermediate vectors at a typical norm instead.
 
 ## TU Freiberg PBS diagnostic job
 

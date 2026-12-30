@@ -1,0 +1,90 @@
+#!/bin/bash
+#PBS -N cgan_latent_space
+#PBS -q teachingq
+#PBS -l select=1:ncpus=2:mem=8GB
+#PBS -l walltime=00:15:00
+#PBS -r n
+
+# CPU-only job: the figures need only a few hundred generated images, so no
+# GPU is requested and the job normally starts and finishes within minutes.
+
+set -euo pipefail
+
+if [[ -z "${PBS_JOBID:-}" ]]; then
+    echo "Submit this script with: qsub cluster/teachingq_latent_space.pbs"
+    exit 2
+fi
+
+cd "$PBS_O_WORKDIR"
+mkdir -p logs
+LOG_PREFIX="logs/${PBS_JOBNAME}_${PBS_JOBID}"
+exec > >(tee -a "${LOG_PREFIX}.out") 2> >(tee -a "${LOG_PREFIX}.err" >&2)
+
+module purge
+module add python/gcc/11.4.0/3.11.7
+module add cuda/gcc/11.4.0/11.8.0
+
+if [[ ! -f .venv/bin/activate ]]; then
+    echo "Project .venv not found. Run: bash cluster/setup_environment.sh"
+    exit 4
+fi
+source .venv/bin/activate
+
+MPLCONFIGDIR="${TMPDIR:-/tmp}/cgan-matplotlib-${PBS_JOBID//./_}"
+export MPLCONFIGDIR
+mkdir -p "$MPLCONFIGDIR"
+
+if command -v git >/dev/null 2>&1; then
+    CGAN_COMMIT=$(git rev-parse HEAD)
+elif [[ -f .git/refs/heads/main ]]; then
+    CGAN_COMMIT=$(<.git/refs/heads/main)
+else
+    CGAN_COMMIT="unavailable"
+fi
+export CGAN_COMMIT
+
+echo "=== Latent interpolation and class-variation job ==="
+echo "Date: $(date --iso-8601=seconds)"
+echo "Job ID: $PBS_JOBID"
+echo "Host: $(hostname)"
+echo "Git commit: $CGAN_COMMIT"
+echo "Python: $(command -v python3)"
+echo
+
+for required_path in \
+    checkpoints/baseline/final.pt \
+    checkpoints/improved/final.pt
+do
+    if [[ ! -s "$required_path" ]]; then
+        echo "Required checkpoint missing or empty: $required_path"
+        exit 3
+    fi
+done
+
+export PYTHONUNBUFFERED=1
+export OMP_NUM_THREADS="${NCPUS:-2}"
+
+python3 -u -m evaluation.latent_space \
+    --baseline-config config/baseline_config.yaml \
+    --baseline-checkpoint checkpoints/baseline/final.pt \
+    --improved-config config/improved_config.yaml \
+    --improved-checkpoint checkpoints/improved/final.pt \
+    --interpolation-steps 10 \
+    --interpolation-method linear \
+    --variation-rows 8 \
+    --seed 42 \
+    --output-dir results/evaluation \
+    --device cpu
+
+for artifact in \
+    results/evaluation/latent_interpolation.png \
+    results/evaluation/latent_interpolation.pdf \
+    results/evaluation/class_variation.png \
+    results/evaluation/class_variation.pdf \
+    results/evaluation/latent_space_results.json
+do
+    test -s "$artifact"
+done
+
+echo "Latent-space artifact checks: PASSED"
+echo "Latent-space job completed at $(date --iso-8601=seconds)."

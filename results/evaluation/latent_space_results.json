@@ -1,0 +1,81 @@
+{
+  "protocol": {
+    "purpose": "qualitative latent interpolation and class-variation grids",
+    "paired_noise_and_labels_between_experiments": true,
+    "generation_seed": 42,
+    "latent_dim": 100,
+    "num_classes": 10,
+    "interpolation_method": "linear",
+    "interpolation_steps": 10,
+    "interpolation_alphas": [
+      0.0,
+      0.1111111111111111,
+      0.2222222222222222,
+      0.3333333333333333,
+      0.4444444444444444,
+      0.5555555555555556,
+      0.6666666666666667,
+      0.7777777777777778,
+      0.8888888888888888,
+      1.0
+    ],
+    "interpolation_endpoints": "one independent N(0, I) start/end pair per class row",
+    "class_variation_rows": 8,
+    "class_variation_noise": "one N(0, I) vector per row, repeated for every class column",
+    "statistics_pixel_range": "[0, 1]",
+    "device": "cpu",
+    "python": "3.11.7",
+    "pytorch": "2.7.1+cu118",
+    "git_commit": "bba8a5a52e03181e5f295f0cf5181c7fe292fc03"
+  },
+  "experiments": [
+    {
+      "experiment": "Baseline",
+      "conditioning": "late_concatenation",
+      "generator_checkpoint": "checkpoints/baseline/final.pt",
+      "generator_checkpoint_sha256": "890e2516c96ff0400d7400ee2943783efc13288516bff503a3fcfe0a6f70b410",
+      "generator_epoch": 100,
+      "interpolation": {
+        "mean_adjacent_frame_l1": 0.05065195358269934,
+        "max_adjacent_frame_l1": 0.09298220466977607,
+        "mean_endpoint_l1": 0.27833457205463974,
+        "per_class_max_adjacent_frame_l1": [
+          0.053239582620638735,
+          0.08008465758757666,
+          0.07929315269575454,
+          0.09298220466977607,
+          0.053256309183780104,
+          0.0662254994676914,
+          0.09085301222512498,
+          0.08402500616891,
+          0.0626342299413712,
+          0.04865595946709315
+        ]
+      }
+    },
+    {
+      "experiment": "Improved",
+      "conditioning": "projection",
+      "generator_checkpoint": "checkpoints/improved/final.pt",
+      "generator_checkpoint_sha256": "4b7354a8d07299e0360d819cea6be89117620d0e839188bbc59f2a5c5c67760c",
+      "generator_epoch": 100,
+      "interpolation": {
+        "mean_adjacent_frame_l1": 0.04199292375037826,
+        "max_adjacent_frame_l1": 0.07346423014920826,
+        "mean_endpoint_l1": 0.26747300024532406,
+        "per_class_max_adjacent_frame_l1": [
+          0.04524231672015352,
+          0.05342541071392285,
+          0.05250766400907499,
+          0.06589260155063432,
+          0.04187481227563694,
+          0.07346423014920826,
+          0.05331241163852004,
+          0.062467710638884455,
+          0.04578250453535778,
+          0.06957936532368574
+        ]
+      }
+    }
+  ]
+}
